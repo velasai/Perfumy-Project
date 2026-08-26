@@ -3,10 +3,22 @@ import json
 import sqlite3
 import random
 import datetime
+import shutil
 from flask import Flask, request, jsonify, send_from_directory, render_template_string
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'perfumy.db')
+
+# On Vercel / serverless, root filesystem is read-only except /tmp
+if os.environ.get('VERCEL') or os.environ.get('AWS_LAMBDA_FUNCTION_NAME') or not os.access(BASE_DIR, os.W_OK):
+    DB_PATH = os.path.join('/tmp', 'perfumy.db')
+    orig_db = os.path.join(BASE_DIR, 'perfumy.db')
+    if os.path.exists(orig_db) and not os.path.exists(DB_PATH):
+        try:
+            shutil.copy2(orig_db, DB_PATH)
+        except Exception:
+            pass
+else:
+    DB_PATH = os.path.join(BASE_DIR, 'perfumy.db')
 
 app = Flask(__name__, static_folder=BASE_DIR, static_url_path='')
 
